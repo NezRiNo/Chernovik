@@ -22,7 +22,7 @@
   const $ = (s) => document.querySelector(s);
   const safeCount = (value) => { const n = Number(value); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; };
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const S = { me: null, form: '', homeForm: '', uni: '', tag: '', tab: 'queue', manageTab: 'queue', editId: null, seen: {}, tok: 0, reports: [], rp: null, teamQuery: '', teamRole: '' };
+  const S = { me: null, form: '', homeForm: '', uni: '', tag: '', tab: 'queue', manageTab: 'queue', editId: null, editAttachments: [], seen: {}, tok: 0, reports: [], rp: null, teamQuery: '', teamRole: '' };
   const SITE_DEFAULTS = { site_name: 'Черновик', tagline: 'Веб-журнал студентов Новосибирска', home_label: 'Веб-журнал студентов Новосибирска', home_heading: 'Идеи заслуживают быть увиденными.', home_lead: '«Черновик» — место, где можно поделиться творчеством и найти первых читателей.', theme_title: 'Тема месяца', theme_description: 'Публикуйте то, что хочется показать читателям.', theme_deadline: '', announcement_title: '', announcement_body: '', about_text: '«Черновик» — веб-журнал студентов вузов Новосибирска.', accent_color: '#e5482d', site_theme: 'system' };
   const A = (window.A = {});
   const canReview = () => !!(S.me && ['reviewer', 'admin', 'editor'].includes(S.me.role));
@@ -357,6 +357,8 @@
   V.publish = async () => {
     if (!S.me) { toast('Сначала войдите или зарегистрируйтесь'); location.hash = 'register'; return ''; }
     const w = S.editId ? await DB.getWork(S.editId) : null;
+    S.editAttachments = w ? [...(w.attachments || [])] : [];
+    if (w && w.cover_url && !S.editAttachments.some((item) => item.type === 'image')) S.editAttachments.unshift({ type: 'image', url: w.cover_url, name: 'Обложка' });
     const knownWorks = await DB.listWorks();
     const knownTags = [...new Set(knownWorks.flatMap((x) => x.tags || []))].sort((a,b) => a.localeCompare(b,'ru'));
     return `<h1 class="page-title">${w ? 'Правки к работе' : 'Новая работа'}</h1><div class="bento">
@@ -678,8 +680,8 @@
     try {
       const form = val('pf');
       if (!form) { er.textContent = 'Выберите формат работы'; $('#go').disabled = false; return; }
-            await DB.saveWork({ id: S.editId, title, form: val('pf'), uni: val('pu') || null, body, description: val('pd'), tags }, files, audio, S.me.id);
-      S.editId = null; toast('Отправлено на модерацию'); go('profile');
+            await DB.saveWork({ id: S.editId, title, form: val('pf'), uni: val('pu') || null, body, description: val('pd'), tags, attachments: S.editAttachments }, files, audio, S.me.id);
+      S.editId = null; S.editAttachments = []; toast('Отправлено на модерацию'); go('profile');
     } catch (e) { er.textContent = e.message; $('#go').disabled = false; }
   };
 
