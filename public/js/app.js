@@ -661,11 +661,12 @@
     const er = $('#er'), title = val('pt'), body = val('pb');
     const fileInput = $('#cv');
     const files = Array.from(fileInput && (fileInput._selectedFiles || fileInput.files) || []);
+    const existingImageCount = (S.editAttachments || []).filter((item) => item.type === 'image').length;
     const audio = ($('#af') && $('#af').files[0]) || null;
     const allowedAudio = ['audio/mpeg','audio/mp3','audio/mp4','audio/aac','audio/ogg','audio/wav','audio/webm','audio/flac','audio/x-wav'];
     const bad = !title ? 'Добавьте название' : title.length > 140 ? 'Название должно быть не длиннее 140 символов'
       : !body ? 'Добавьте текст или подпись к работе' : body.length > 50000 ? 'Текст должен быть не длиннее 50 000 символов'
-      : files.length > 8 ? 'Можно прикрепить не больше 8 изображений'
+      : files.length + existingImageCount > 8 ? 'В работе может быть не больше 8 изображений. Удалите лишние вложения перед добавлением новых.'
       : files.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) ? 'Изображения должны быть в формате JPG, PNG или WebP'
       : files.some((file) => file.size > 50 * 1024 * 1024) ? 'Каждое изображение должно быть не больше 50 МБ'
       : audio && (!allowedAudio.includes(audio.type) || audio.size > 50 * 1024 * 1024) ? 'Аудио: MP3, M4A, AAC, OGG, WAV, WebM или FLAC до 50 МБ'
