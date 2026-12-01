@@ -1987,3 +1987,24 @@ img { max-width:100%; }
 @media(prefers-reduced-motion:reduce) {
   .tag-picker-toggle, .tag-picker-option, .selected-attachment-remove { transition:none; }
 }
+
+.existing-attachments { display:grid; gap:7px; margin-top:10px; }
+.existing-attachment {
+  display:flex; align-items:center; gap:9px; min-width:0;
+  padding:7px 9px; border:1px solid var(--line); border-radius:9px;
+  background:var(--card); color:var(--mute); font-size:12px;
+}
+.existing-attachment img {
+  flex:0 0 42px; width:42px; height:36px;
+  border:1px solid var(--line); border-radius:6px;
+  object-fit:cover; background:var(--img);
+}
+.existing-attachment > span { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.existing-attachment.audio > b { flex:0 0 42px; width:42px; text-align:center; color:var(--acc); font-size:20px; }
+.existing-attachment button {
+  flex:0 0 28px; width:28px; height:28px;
+  display:grid; place-items:center; border:0; border-radius:50%;
+  background:color-mix(in srgb,var(--acc) 10%,var(--card));
+  color:var(--acc); font:19px/1 Inter,sans-serif; cursor:pointer;
+}
+.existing-attachment button:hover { background:var(--acc); color:var(--onacc); }
