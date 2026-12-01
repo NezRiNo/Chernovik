@@ -81,22 +81,22 @@ create table public.reports (
 
 -- Проверка роли редактора (security definer, чтобы не упираться в RLS самой таблицы).
 create or replace function public.is_reviewer()
-returns boolean language sql stable security definer set search_path = public as $
+returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profiles where id = auth.uid() and role in ('reviewer', 'admin', 'editor'));
-$;
+$$;
 
 create or replace function public.is_admin()
-returns boolean language sql stable security definer set search_path = public as $
+returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
-$;
+$$;
 
 create or replace function public.is_editor()
-returns boolean language sql stable security definer set search_path = public as $
+returns boolean language sql stable security definer set search_path = public as $$
   select public.is_reviewer();
-$;
+$$;
 
 create or replace function public.set_profile_role(target_profile uuid, new_role text)
-returns void language plpgsql security definer set search_path = public as $
+returns void language plpgsql security definer set search_path = public as $$
 declare
   old_role text;
 begin
@@ -111,7 +111,7 @@ begin
   end if;
   update public.profiles set role = new_role where id = target_profile;
 end;
-$;
+$$;
 revoke all on function public.set_profile_role(uuid, text) from public, anon;
 grant execute on function public.set_profile_role(uuid, text) to authenticated;
 
@@ -141,7 +141,7 @@ $$;
 
 -- Пользователь может сам удалить аккаунт: вместе с ним удаляются профиль, работы, комментарии и реакции.
 create or replace function public.delete_my_account()
-returns void language plpgsql security definer set search_path = public, auth as $
+returns void language plpgsql security definer set search_path = public, auth as $$
 begin
   if exists (select 1 from public.profiles where id = auth.uid() and role = 'admin')
      and (select count(*) from public.profiles where role = 'admin') <= 1 then
@@ -149,7 +149,7 @@ begin
   end if;
   delete from auth.users where id = auth.uid();
 end;
-$;
+$$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
 
