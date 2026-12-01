@@ -369,10 +369,10 @@
         <div class="field"><label for="pd">Описание к работе</label><textarea id="pd" rows="3" maxlength="1000" placeholder="Пара слов о том, как она появилась">${esc(w ? w.description : '')}</textarea></div>
         <div class="field"><label for="ptags">Теги (до 5 на работу)</label><div class="tag-picker"><div class="tag-picker-input"><input id="ptags" maxlength="140" value="${esc((w && w.tags || []).join(', '))}" placeholder="Введите теги через запятую"><button type="button" class="tag-picker-toggle" onclick="A.toggleTagPicker()" aria-label="Показать существующие теги" aria-expanded="false">▾</button></div><div class="tag-picker-panel" id="tag-picker-panel" hidden>${knownTags.length ? knownTags.map((t) => `<button type="button" class="tag-picker-option" data-tag="${esc(t)}" aria-pressed="${(w && w.tags || []).some((tag) => tag.toLowerCase() === t.toLowerCase())}" onclick="A.toggleKnownTag(this.dataset.tag)">${esc(t)}</button>`).join('') : '<span class="hint">Пока нет существующих тегов — можно добавить свои.</span>'}</div></div><div class="hint">Не более 5 тегов на работу и 30 разных тегов во всём журнале.</div></div>
         <div class="field editor-upload"><label for="cv">Изображения</label><label class="upload-drop" for="cv"><span class="upload-icon">＋</span><b>Добавить изображения</b><small>JPG, PNG или WebP · до 8 файлов</small></label><input id="cv" class="visually-hidden-file" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="A.showSelectedFiles(this)"><div class="hint">До 8 изображений, JPG, PNG или WebP. Не более 50 МБ на файл.</div><div id="selected-file" class="attached-file"></div>
-          ${w && (w.attachments || []).some((x) => x.type === 'image') ? `<div class="existing-media"><span>В работе уже есть изображения — они сохранятся.</span></div>` : w && w.cover_url ? '<div class="existing-media">Текущая обложка сохранится.</div>' : ''}
+          ${w && S.editAttachments.some((x) => x.type === 'image') ? `<div class="existing-attachments" id="existing-attachments">${S.editAttachments.map((item, index) => item.type === 'image' ? `<span class="existing-attachment"><img src="${esc(item.url)}" alt=""><span>${esc(item.name || 'Изображение')}</span><button type="button" onclick="A.removeExistingAttachment(${index})" aria-label="Убрать вложение">×</button></span>` : item.type === 'audio' ? `<span class="existing-attachment audio"><b>♫</b><span>${esc(item.name || 'Аудиозапись')}</span><button type="button" onclick="A.removeExistingAttachment(${index})" aria-label="Убрать аудио">×</button></span>` : '').join('')}</div>` : ''}
         </div>
         <div class="field editor-upload"><label for="af">Музыка или аудио</label><label class="upload-drop upload-audio" for="af"><span class="upload-icon">♫</span><b>Прикрепить аудио</b><small>MP3, M4A, AAC, OGG, WAV, WebM или FLAC</small></label><input id="af" class="visually-hidden-file" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/webm,audio/flac" onchange="A.showSelectedAudio(this)"><div class="hint">Один аудиофайл до 50 МБ. Читатели смогут слушать его прямо на странице работы.</div><div id="selected-audio" class="attached-file"></div>
-          ${w && (w.attachments || []).some((x) => x.type === 'audio') ? '<div class="existing-media">Текущая аудиозапись сохранится. Новая заменит её.</div>' : ''}
+
         </div>
         <label class="check"><input id="pa" type="checkbox"><span>Подтверждаю, что я автор этой работы и имею право её публиковать</span></label>
         <div class="err" id="er"></div><button class="btn p" id="go" onclick="A.submit()">Отправить на модерацию</button></section>
@@ -734,6 +734,18 @@
     });
   };
   A.showSelectedAudio = (input) => { const box = $('#selected-audio'); if (!box) return; box.innerHTML = input.files && input.files[0] ? '<span class="selected-attachment">♫ ' + esc(input.files[0].name) + ' · ' + (input.files[0].size / 1048576).toFixed(1) + ' МБ</span>' : ''; };
+  A.removeExistingAttachment = (index) => {
+    if (!Array.isArray(S.editAttachments) || index < 0 || index >= S.editAttachments.length) return;
+    S.editAttachments.splice(index, 1);
+    const box = $('#existing-attachments');
+    if (!box) return;
+    box.innerHTML = S.editAttachments.map((item, i) => item.type === 'image'
+      ? '<span class="existing-attachment"><img src="' + esc(item.url) + '" alt=""><span>' + esc(item.name || 'Изображение') + '</span><button type="button" onclick="A.removeExistingAttachment(' + i + ')" aria-label="Убрать вложение">×</button></span>'
+      : item.type === 'audio'
+        ? '<span class="existing-attachment audio"><b>♫</b><span>' + esc(item.name || 'Аудиозапись') + '</span><button type="button" onclick="A.removeExistingAttachment(' + i + ')" aria-label="Убрать аудио">×</button></span>'
+        : '').join('');
+    if (!box.children.length) box.remove();
+  };
   A.formatText = (before, after) => { const field=$('#pb'); if(!field)return; const a=field.selectionStart,b=field.selectionEnd, value=field.value; const selected=value.slice(a,b)||'текст'; field.value=value.slice(0,a)+before+selected+after+value.slice(b); field.focus(); field.setSelectionRange(a+before.length,a+before.length+selected.length); A.updateBodyCount(); };
   A.updateBodyCount = () => { const field=$('#pb'), count=$('#body-count'); if(field&&count) count.textContent=field.value.length.toLocaleString('ru-RU')+' / 50 000'; };
   A.updateFormHint = () => { const form=val('pf'), hint=$('#form-hint'), field=$('#pb'); if(!hint||!field)return; const map={'Проза':['Текст произведения','Вставьте текст, разделяя абзацы пустой строкой.'],'Стихи':['Текст стихотворения','Сохраняйте переносы строк — они останутся в публикации.'],'Иллюстрация':['Описание иллюстрации','Расскажите об идее, технике или истории создания. Изображения добавьте ниже.'],'Фото':['История фотоработы','Добавьте подпись или расскажите о серии снимков. Фотографии прикрепите ниже.'],'Музыка':['О музыке','Расскажите о композиции, а аудиофайл прикрепите ниже.']}; const item=map[form]||['Содержание','Текст, описание или подпись к вашей работе.']; const label=document.querySelector('label[for="pb"]'); if(label)label.textContent=item[0]+' *'; field.placeholder=item[1]; hint.textContent=item[1]; };
