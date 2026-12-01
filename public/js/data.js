@@ -127,7 +127,7 @@
       if (audio) attachments.push({ type: 'audio', url: await this._upload(audio, uid), name: audio.name, mime_type: audio.type });
       row.attachments = attachments;
       const firstImage = attachments.find((x) => x.type === 'image');
-      if (firstImage) row.cover_url = firstImage.url;
+      row.cover_url = firstImage ? firstImage.url : null;
       if (w.id) {
         const { error } = await sb.from('works').update({ ...row, status: 'review', editor_note: null }).eq('id', w.id);
         check(error);
